@@ -17,7 +17,10 @@ void init_revenu(struct ile* ile) {
 void maj_gini(struct ile* ile) {
     float e = 0.0;
     float m = 0.0;
-
+    
+    if (ile->nb_hab == 0) {
+        return;
+    }
     for (int i = 0; i < ile -> nb_hab; i++) {
         for (int j = 0; j < ile -> nb_hab; j++) {
             if (ile->liste_hab[i]->revenu > ile->liste_hab[j]->revenu) {
@@ -48,19 +51,30 @@ void index_revenu(struct ile* ile) {
 }
 
 void renouv_population(struct ile* ile){
-    int c = rand()%(6);
-    int s = ile->nb_hab;
+    int c = rand() % 6;
     int l = ((ile->nb_hab) * c) / 100;
+     
+    if (ile->nb_hab == 0) {
+        return;
+    }
+
+    int *died = (int *)calloc(ile->nb_hab, sizeof(int));
 
     for (int i = 0; i < l; i++) {
-        free(ile->liste_hab[i]);
-        ile->liste_hab[i] = creation_habitant(ile->nom, s++);
-        ile->liste_hab[i]->age = 0;
-        ile->liste_hab[i]->revenu = 0;
+        int j = rand() % (ile->nb_hab);
+        while (died[j]) {
+            j = rand() % (ile->nb_hab);
+        }
+        died[j] = 1;
 
+        free(ile->liste_hab[j]);
+        ile->liste_hab[j] = creation_habitant(ile->nom, ile->next_id++);
+        ile->liste_hab[j]->age = 0;
+        ile->liste_hab[j]->revenu = 0;
     }
+    free(died);
 }
-void evolution_niv1(struct ile* ile) {
+void ev_niv1(struct ile* ile) {
     vieillir(ile);
     init_revenu(ile);
     index_revenu(ile); //on prend d'abord en compte l'inflation puis on calcule le coefficient de gini

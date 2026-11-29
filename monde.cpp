@@ -1,16 +1,24 @@
 #include "monde.hpp"
+#include <cstdio>
 
 struct habitant* creation_habitant(char* nom, int suffixe) {
     struct habitant* h = (struct habitant*) malloc(sizeof(struct habitant));
     h->age = rand()%50;
-    sprintf(h->nom, "%d", suffixe);
-    strcat(h->nom,nom);
+    snprintf(h->nom, sizeof(h->nom),"%s_%d", nom, suffixe);
     if (h->age >= 18) {
         h->revenu = revenu_min + ((float)rand()/(float)RAND_MAX)*(float)(revenu_max-revenu_min);
     } else {
         h->revenu = 0.0;
     }
     return h;
+}
+
+void generer_habitants(struct ile* ile) {
+    ile->liste_hab = (struct habitant**)malloc(ile->nb_hab*sizeof(struct habitant*));
+    ile->next_id = ile->nb_hab;
+    for (int i = 0; i < ile->nb_hab; i++) {
+        ile->liste_hab[i] = creation_habitant(ile->nom, i);
+    }
 }
 
 struct monde* generation(const char* filename) {
@@ -28,6 +36,7 @@ struct monde* generation(const char* filename) {
         m->mes_iles[i] = (struct ile*)malloc(sizeof(struct ile));
         f>>(m->mes_iles[i])->num>>(m->mes_iles[i])->nom >> (m->mes_iles[i])->nb_hab;
         m->mes_iles[i]->liste_hab = (struct habitant**)malloc(m->mes_iles[i]->nb_hab*sizeof(struct habitant*));
+        m->mes_iles[i]->next_id = m->mes_iles[i]->nb_hab;
         for (int j=0; j<m->mes_iles[i]->nb_hab; j++)
             m->mes_iles[i]->liste_hab[j] = creation_habitant(m->mes_iles[i]->nom,j);
     }

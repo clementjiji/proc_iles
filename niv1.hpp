@@ -3,7 +3,8 @@
 
 #include "monde.hpp"
 
-void generer_habitants(struct ile* ile);
+
+//void generer_habitants(struct ile* ile);
 
 void vieillir(struct ile* ile);
 
@@ -15,7 +16,7 @@ void index_revenu(struct ile* ile);
 
 void renouv_population(struct ile* ile);
 
-void evolution_niv1(struct ile* ile);
+void ev_niv1(struct ile* ile);
 
 #endif
 

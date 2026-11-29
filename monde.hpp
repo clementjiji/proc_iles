@@ -12,6 +12,7 @@ using namespace std;
 #define revenu_min 1.0
 #define revenu_max 10.0
 
+
 struct habitant {
     char nom[10];
     int age;
@@ -26,6 +27,7 @@ struct ile {
     float gini;
     int surface;
     float inflation;
+    int next_id;
 };
 
 struct monde {
@@ -49,8 +51,10 @@ void liberer_habitant(struct ile* ile);
 
 void liberer_monde(struct monde** m);
 
-int proprio(int i, int nb_procs);
+void generer_habitants(struct ile* ile);
 
-void local(int i, int rang, int nb_procs);
+//int proprio(int i, int nb_procs);
+
+//void local(int i, int rang, int nb_procs);
 
 #endif
