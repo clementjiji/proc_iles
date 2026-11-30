@@ -15,8 +15,8 @@ void init_revenu(struct ile* ile) {
 }
 
 void maj_gini(struct ile* ile) {
-    float e = 0.0;
-    float m = 0.0;
+    double e = 0.0;
+    double m = 0.0;
     
     if (ile->nb_hab == 0) {
         return;

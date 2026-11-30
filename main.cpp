@@ -1,34 +1,3 @@
-/*#include <iostream>
-
-#include "monde.hpp"
-#include "niv1.hpp"
-
-int main(void) {
-
-    struct monde* mm = generation("monde1.txt");
-    for (int i = 0; i < mm->nb_iles; i++) {
-        mm->mes_iles[i]->inflation = inflation_initiale; 
-        mm->mes_iles[i]->gini = 0.0;
-    }
-
-    int annee = 5;
-    for (int i = 1; i <= annee; i++) {
-        for (int j = 0; j < mm->nb_iles; j++) {
-            ev_niv1(mm->mes_iles[j]);
-        }
-        cout <<"Annee " << i << endl;
-        for (int k = 0; k < mm->nb_iles; k++) {
-            cout << " " << mm->mes_iles[k]->nom << " : gini" <<mm->mes_iles[k]->gini << endl;
-        }
-    }
-
-    affichage_monde(mm);
-
-    liberer_monde(&mm);
-
-    return EXIT_SUCCESS;
-}*/
-
 #include <iostream>
 #include <vector>
 #include <ctime>
@@ -39,10 +8,8 @@ int main(void) {
 #include "niv3.hpp"
 #include <mpi.h>
 
-/*
- * Lecture du fichier par le root, sans créer les habitants (liste_hab = NULL).
- * Les ponts vers une île inexistante (ex : "1 10") sont ignorés.
- */
+
+//Lecture du fichier par le root, sans créer les habitants. Les ponts vers une île inexistante sont ignorés.
 struct monde* lecture_monde(const char* filename) {
 
     struct monde* m = (struct monde*)malloc(sizeof(struct monde));
@@ -89,9 +56,9 @@ struct monde* lecture_monde(const char* filename) {
 }
 
 
-/*
- * Construit le monde sur un processus autre que le root, à partir des données reçues.
- */
+
+//Construit le monde sur un processus autre que le root, à partir des données reçues.
+
 struct monde* construire_monde(int nb, std::vector<char>& noms, std::vector<int>& nb_hab, std::vector<int>& adj){
     struct monde* m = (struct monde*)malloc(sizeof(struct monde));
     m->nb_iles = nb;
@@ -115,10 +82,8 @@ struct monde* construire_monde(int nb, std::vector<char>& noms, std::vector<int>
 }
 
 
-/*
- * Le root lit le fichier et envoie à tous (Bcast) : le nombre d'îles, les noms,
- * le nombre d'habitants et mat_adj. Renvoie le monde sur chaque processus.
- */
+//Le root lit le fichier et envoie à tous (avec Bcast) : le nombre d'îles, les noms, le nombre d'habitants et mat_adj. Renvoie le monde sur chaque processus.
+
 struct monde* diffuser_monde(const char* nom_fichier, int rang, int root){
     struct monde* m = NULL;
     int nb = 0;
@@ -155,9 +120,8 @@ struct monde* diffuser_monde(const char* nom_fichier, int rang, int root){
 }
 
 
-/*
- * Répartition round robin : l'île i est gérée par le processus i % size.
- */
+//L'île i est gérée par le processus i % size.
+ 
 std::vector<int> repartition(int nb, int size){
     std::vector<int> proprio_v(nb);
     for(int i=0; i<nb;i++){
@@ -167,11 +131,10 @@ std::vector<int> repartition(int nb, int size){
 }
 
 
-/*
- * Chaque processus génère les habitants de ses îles uniquement.
- */
+//Chaque processus génère les habitants de ses îles uniquement.
+
 void generer_iles_locales(struct monde* m, std::vector<int>& proprio_v, int rang){
-    srand(time(NULL) + rang);
+    srand(42 + rang);
     for(int i=0; i<m->nb_iles;i++){
         if(proprio_v[i] == rang){
             generer_habitants(m->mes_iles[i]);
@@ -180,35 +143,55 @@ void generer_iles_locales(struct monde* m, std::vector<int>& proprio_v, int rang
 }
 
 
-/*
- * Une itération = une année : niveau 1 sur les îles locales, puis niveau 2.
- */
+
+//Une itération = une année : niveau 1 sur les îles locales, puis niveau 2.
+
 void simulation(struct monde* m, std::vector<int>& proprio_v, int rang, int annees){
-    for(int annee=1; annee<=annees;annee++){
-        for(int i=0; i<m->nb_iles;i++){
+    const bool afficher = false;   // mettre true pour comparer v1/v2 (étape 3)
+    double t1 = 0, t2 = 0, t3 = 0;
+
+    for(int annee=1; annee<=annees; annee++){
+        double a = MPI_Wtime();
+        for(int i=0; i<m->nb_iles; i++){
             if(proprio_v[i] == rang){
                 ev_niv1(m->mes_iles[i]);
             }
         }
-        evolution_niv2(m,proprio_v.data(),annee,MPI_COMM_WORLD);
+        MPI_Barrier(MPI_COMM_WORLD);
+        double b = MPI_Wtime();
+        evolution_niv2(m, proprio_v.data(), annee, MPI_COMM_WORLD);
+        MPI_Barrier(MPI_COMM_WORLD);
+        double c = MPI_Wtime();
         if (annee % 10 == 0) {
             ev_niv3(m, proprio_v.data(), annee, MPI_COMM_WORLD);
-            for(int i=0; i<m->nb_iles;i++){
-                if(proprio_v[i] == rang){
-                    std::cout << "annee " << annee << " rang " << rang << " : "
-                              << m->mes_iles[i]->nom
-                              << " gini=" << m->mes_iles[i]->gini
-                              << " inflation=" << m->mes_iles[i]->inflation << "\n";
+            if(afficher){
+                for(int i=0; i<m->nb_iles; i++){
+                    if(proprio_v[i] == rang){
+                        std::cout << "annee " << annee << " rang " << rang << " : "
+                                  << m->mes_iles[i]->nom
+                                  << " gini=" << m->mes_iles[i]->gini
+                                  << " inflation=" << m->mes_iles[i]->inflation << "\n";
+                    }
                 }
             }
         }
+        double d = MPI_Wtime();
+        t1 += b - a;
+        t2 += c - b;
+        t3 += d - c;
+    }
+
+    double loc[3] = {t1, t2, t3};
+    double mx[3];
+    MPI_Reduce(loc, mx, 3, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD);
+    if(rang == 0){
+        std::cout << "niv1=" << mx[0] << " niv2=" << mx[1] << " niv3=" << mx[2] << "\n";
     }
 }
 
 
-/*
- * Libère le monde : les habitants seulement pour les îles locales (NULL ailleurs).
- */
+//Libèrer le monde.
+
 void liberer_monde_local(struct monde* m){
     for(int i=0; i<m->nb_iles;i++){
         if(m->mes_iles[i]->liste_hab != NULL){
@@ -222,10 +205,8 @@ void liberer_monde_local(struct monde* m){
 }
 
 
-/*
- * ./projet <fichier> <root> [annees]
- * Mise en place MPI, simulation, affichage du temps (max sur les processus), libération.
- */
+//Mise en place MPI, simulation, affichage du temps (max sur les processus), libération.
+
 int main(int argc, char* argv[]) {
     MPI_Init(&argc, &argv);
     int rang;

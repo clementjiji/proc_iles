@@ -122,7 +122,7 @@ void normaliser(struct monde* m, const int* proprio_v, int rang, float* v, MPI_C
 void kmeans(struct monde* m, const int* proprio_v, int rang, const float* v,
             float c[3][3], int* affectation, MPI_Comm comm) {
 
-    // BLOC 1 : initialisation des centres (îles 0, 1 et 2)
+    // initialisation des centres 
     for (int k = 0; k < 3; k++) {
         for (int d = 0; d < 3; d++) {
             c[k][d] = 0.0f;
@@ -138,7 +138,7 @@ void kmeans(struct monde* m, const int* proprio_v, int rang, const float* v,
     // tous les processus appellent cette réduction
     MPI_Allreduce(MPI_IN_PLACE, &c[0][0], 9, MPI_FLOAT, MPI_SUM, comm);
 
-    // BLOC 2 : boucle principale
+    // Bloc 2 
     for (int i = 0; i < m->nb_iles; i++) {
         affectation[i] = -1;
     }
@@ -168,7 +168,7 @@ void kmeans(struct monde* m, const int* proprio_v, int rang, const float* v,
         MPI_Allreduce(MPI_IN_PLACE, cpt, 3, MPI_INT, MPI_SUM, comm);
         MPI_Allreduce(MPI_IN_PLACE, &change, 1, MPI_INT, MPI_MAX, comm);
 
-        // recalcul des centres (groupe vide : on garde l'ancien centre)
+        // recalcul des centres 
         for (int k = 0; k < 3; k++) {
             if (cpt[k] > 0) {
                 for (int d = 0; d < 3; d++) {

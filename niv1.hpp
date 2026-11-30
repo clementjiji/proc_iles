@@ -4,8 +4,6 @@
 #include "monde.hpp"
 
 
-//void generer_habitants(struct ile* ile);
-
 void vieillir(struct ile* ile);
 
 void init_revenu(struct ile* ile);
