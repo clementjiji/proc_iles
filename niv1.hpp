@@ -16,5 +16,7 @@ void renouv_population(struct ile* ile);
 
 void ev_niv1(struct ile* ile);
 
+static int comparer_double(const void* a, const void* b);
+
 #endif
 
