@@ -42,8 +42,12 @@ void init_revenu(struct ile* ile) {
 static int comparer_double(const void* a, const void* b) {
     double x = *(const double*)a;
     double y = *(const double*)b;
-    if (x < y) return -1;
-    if (x > y) return 1;
+    if (x < y) {
+        return -1;
+    }
+    if (x > y) {
+        return 1;
+    }
     return 0;
 }
 
@@ -53,12 +57,12 @@ void maj_gini(struct ile* ile) {
         return;
     }
 
-    double* lr = (double*)malloc(n * sizeof(double));
+    double* lr = (double*)malloc(ile->nb_hab * sizeof(double));
     double m = 0.0;
 
     for (int i = 0; i < ile->nb_hab; i++) {
         lr[i] = ile->liste_hab[i]->revenu;
-        s += lr[i];
+        m += lr[i];
     }
 
     if (m == 0.0) {
@@ -69,12 +73,12 @@ void maj_gini(struct ile* ile) {
 
     qsort(lr, ile->nb_hab, sizeof(double), comparer_double);
 
-    double n = 0.0;
+    double s = 0.0;
     for (int k = 1; k <= ile->nb_hab; k++) {
-        n = n + (2.0 * k - n - 1) * lr[k - 1];
+        s = s + (2.0 * k - (ile->nb_hab) - 1) * lr[k - 1];
     }
 
-    ile->gini = n / ((double)ile->nb_hab * m);
+    ile->gini = s / ((double)ile->nb_hab * m);
     free(lr);
 }
 

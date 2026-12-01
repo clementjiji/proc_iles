@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 # usage : python3 courbes.py v1_monde500.csv [v2_monde500.csv]
 fichiers = sys.argv[1:]
-noms = ["v1 (un message par pont)", "v2 (ghosts)"]
+noms = ["Gini"]
 
 fig, ax = plt.subplots(1, 3, figsize=(15, 4))
 
@@ -17,7 +17,7 @@ for f, nom in zip(fichiers, noms):
 
 ax[1].plot(med.index, med.index, "--", color="gray", label="idéal")
 ax[0].set_title("Temps total"); ax[0].set_ylabel("secondes")
-ax[1].set_title("Speedup")
+ax[1].set_title("Vitesse")
 for a in ax[:2]:
     a.set_xlabel("nombre de processus"); a.grid(True); a.legend()
 
