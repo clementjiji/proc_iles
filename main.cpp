@@ -208,7 +208,15 @@ void liberer_monde_local(struct monde* m){
 //Mise en place MPI, simulation, affichage du temps (max sur les processus), libération.
 
 int main(int argc, char* argv[]) {
-    MPI_Init(&argc, &argv);
+    int provided;
+
+    MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided);
+
+    if (provided < MPI_THREAD_FUNNELED) {
+        std::cerr << "Support MPI insuffisant" << std::endl;
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
+    
     int rang;
     int size;
     MPI_Comm_rank(MPI_COMM_WORLD, &rang);
