@@ -1,11 +1,13 @@
 #include <iostream>
 #include <vector>
+#include <string>
 #include <ctime>
 
 #include "monde.hpp"
 #include "niv1.hpp"
 #include "niv2.hpp"
 #include "niv3.hpp"
+#include "kmeans_central.hpp"
 #include <mpi.h>
 
 
@@ -146,7 +148,7 @@ void generer_iles_locales(struct monde* m, std::vector<int>& proprio_v, int rang
 
 //Une itération = une année : niveau 1 sur les îles locales, puis niveau 2.
 
-void simulation(struct monde* m, std::vector<int>& proprio_v, int rang, int annees){
+void simulation(struct monde* m, std::vector<int>& proprio_v, int rang, int annees, int root, bool central){
     const bool afficher = false;   // mettre true pour comparer v1/v2 (étape 3)
     double t1 = 0, t2 = 0, t3 = 0;
 
@@ -163,7 +165,11 @@ void simulation(struct monde* m, std::vector<int>& proprio_v, int rang, int anne
         MPI_Barrier(MPI_COMM_WORLD);
         double c = MPI_Wtime();
         if (annee % 10 == 0) {
-            ev_niv3(m, proprio_v.data(), annee, MPI_COMM_WORLD);
+            if(central){
+                ev_niv3_central(m, proprio_v.data(), root, MPI_COMM_WORLD);
+            } else {
+                ev_niv3(m, proprio_v.data(), annee, MPI_COMM_WORLD);
+            }
             if(afficher){
                 for(int i=0; i<m->nb_iles; i++){
                     if(proprio_v[i] == rang){
@@ -237,6 +243,8 @@ int main(int argc, char* argv[]) {
         annees = std::atoi(argv[3]);
     }
 
+    const bool central = argc > 4 && std::string(argv[4]) == "central";
+
     if(root < 0 || root >= size){
         if(rang == 0){
             std::cout << "Erreur : root doit etre entre 0 et " << size-1 << "\n";
@@ -250,7 +258,7 @@ int main(int argc, char* argv[]) {
     struct monde* m = diffuser_monde(nom_fichier,rang,root);
     std::vector<int> proprio_v = repartition(m->nb_iles,size);
     generer_iles_locales(m,proprio_v,rang);
-    simulation(m,proprio_v,rang,annees);
+    simulation(m,proprio_v,rang,annees,root,central);
 
     double temps = MPI_Wtime() - debut;
     double temps_max = 0;
