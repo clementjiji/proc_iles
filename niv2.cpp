@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <vector>
 #include <cmath>
+#include "tri.hpp"
 
 float mediane(struct ile* ile){
 
@@ -34,23 +35,6 @@ float mediane(struct ile* ile){
 
 
 void regle1(struct monde* m, const int* proprio_v, MPI_Comm comm){
-    /****
-        1. Échanges : pour chaque île locale i et chaque voisine j gérée par un AUTRE
- *      processus, on lance un MPI_Isend du Gini de i vers proprio_v[j] (tag = i) et un
- *      MPI_Irecv du Gini de j (tag = j), rangé dans recu[i*nb + j].
- *      Les Isend/Irecv non bloquants évitent les interblocages et l'ordre des
- *      messages n'a pas d'importance grâce au tag (= numéro de l'île émettrice).
- *      Chaque requête est stockée dans "requetes".
- * 
- *      2. MPI_Waitall : on attend que tous les échanges soient terminés.
- * 
- *      3. Règle 1 : pour chaque île locale i, on compare son Gini à celui de ses voisines
- *      (lu directement si la voisine est locale, dans recu sinon), puis on applique
- *      le +5 % si au moins une voisine a un Gini supérieur.
-     * ***/
-
-
-
     int rang;
     MPI_Comm_rank(comm,&rang);
     std::vector<MPI_Request> requetes;
@@ -105,14 +89,6 @@ void regle1(struct monde* m, const int* proprio_v, MPI_Comm comm){
 
 
 void regle2(struct monde* m, const int* proprio_v, MPI_Comm comm){
-    /*
-    * Règle 2, tous les 5 ans.
-    * 1. Échange des médianes avec les voisines (Isend/Irecv, tag = n° de l'île), rangées dans recu.
-    * 2. Si l'écart des médianes est d'au moins 5 % : la plus riche lance 4 dés, l'autre 2,
-    *    on garde le meilleur dans de[], puis échange des dés avec les voisines (de_recu).
-    * 3. Si la plus riche a un dé strictement supérieur, le pont est supprimé dans mat_adj
-    *    (les deux processus du pont prennent la même décision).
-    */
     int rang;
     int nb = m->nb_iles;
     MPI_Comm_rank(comm,&rang);
@@ -126,7 +102,9 @@ void regle2(struct monde* m, const int* proprio_v, MPI_Comm comm){
 
     for(int i=0;i<nb;i++){
         if(proprio_v[i] == rang){
-            med[i] = mediane(m->mes_iles[i]);
+            struct ile* ile = m->mes_iles[i];
+            std::vector<float> t(ile->nb_hab), tmp(ile->nb_hab);
+            med[i] = mediane_adultes(ile, t.data(), tmp.data(),10000);
         }
         
     }
